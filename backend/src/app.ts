@@ -9,6 +9,12 @@ import { errorHandler, notFoundHandler } from './middleware/error.middleware';
 import { AuthController } from './modules/auth/auth.controller';
 import { createAuthRouter } from './modules/auth/auth.routes';
 import { AuthService } from './modules/auth/auth.service';
+import { BookingsController } from './modules/bookings/bookings.controller';
+import {
+  createBookingsRouter,
+  createEventBookingRouter
+} from './modules/bookings/bookings.routes';
+import { BookingService } from './modules/bookings/bookings.service';
 import { EventsController } from './modules/events/events.controller';
 import { createEventsRouter } from './modules/events/events.routes';
 import { EventService } from './modules/events/events.service';
@@ -50,9 +56,14 @@ export function createApp(options: CreateAppOptions = {}): Express {
   const authController = new AuthController(authService);
   app.use('/api/auth', createAuthRouter(authController));
 
+  const bookingService = new BookingService(db);
+  const bookingsController = new BookingsController(bookingService);
+
   const eventService = new EventService(db);
   const eventsController = new EventsController(eventService);
+  app.use('/api/events', createEventBookingRouter(bookingsController, authenticate));
   app.use('/api/events', createEventsRouter(eventsController, authenticate));
+  app.use('/api/bookings', createBookingsRouter(bookingsController, authenticate));
 
   if (options.configureRoutes) {
     options.configureRoutes(app);

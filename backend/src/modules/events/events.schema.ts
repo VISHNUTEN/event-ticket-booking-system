@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { positiveIntIdParamsSchema } from '../../utils/validation';
 
 const DATE_ONLY_REGEX = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -9,13 +10,7 @@ function parseSearchDate(value: string, bound: 'start' | 'end'): Date {
   return new Date(value);
 }
 
-export const eventIdParamsSchema = z.object({
-  id: z
-    .string()
-    .regex(/^\d+$/, 'Event ID must be a positive integer')
-    .transform(Number)
-    .refine((val) => val > 0, 'Event ID must be a positive integer')
-});
+export const eventIdParamsSchema = positiveIntIdParamsSchema('Event ID');
 
 export const createEventSchema = z.object({
   eventCode: z
