@@ -4,10 +4,14 @@ import express, { type Express } from 'express';
 import helmet from 'helmet';
 import { env, getJwtSecret } from './config/env';
 import { prisma as defaultPrisma } from './config/prisma';
+import { createAuthenticateMiddleware } from './middleware/auth.middleware';
 import { errorHandler, notFoundHandler } from './middleware/error.middleware';
 import { AuthController } from './modules/auth/auth.controller';
 import { createAuthRouter } from './modules/auth/auth.routes';
 import { AuthService } from './modules/auth/auth.service';
+import { EventsController } from './modules/events/events.controller';
+import { createEventsRouter } from './modules/events/events.routes';
+import { EventService } from './modules/events/events.service';
 
 export interface CreateAppOptions {
   corsOrigin?: string;
@@ -24,6 +28,7 @@ export function createApp(options: CreateAppOptions = {}): Express {
   const app = express();
   const db = options.prisma ?? defaultPrisma;
   const secretProvider = () => getJwtSecret(options.jwtSecret);
+  const authenticate = createAuthenticateMiddleware(secretProvider);
 
   app.use(helmet());
   app.use(
@@ -44,6 +49,10 @@ export function createApp(options: CreateAppOptions = {}): Express {
   );
   const authController = new AuthController(authService);
   app.use('/api/auth', createAuthRouter(authController));
+
+  const eventService = new EventService(db);
+  const eventsController = new EventsController(eventService);
+  app.use('/api/events', createEventsRouter(eventsController, authenticate));
 
   if (options.configureRoutes) {
     options.configureRoutes(app);
