@@ -1,6 +1,6 @@
 # Test & Verification Report — Event Ticket Booking System
 
-This report records the verified test, coverage, typecheck, build, Bruno API, and browser walkthrough results observed in Phase 9 (prior to Phase 10 documentation updates).
+This report records the verified test, coverage, typecheck, build, Bruno API, and browser walkthrough results observed in the Phase 11 final audit.
 
 > **Verification Distinction:**
 > - **Automated Tests (Vitest, Supertest, React Testing Library):** Authoritative TDD verification of business rules, database constraints, concurrency, and UI component logic.
@@ -20,7 +20,7 @@ This report records the verified test, coverage, typecheck, build, Bruno API, an
 | Metric | Covered / Total | Percentage | Configured Threshold |
 |---|---:|---:|---:|
 | **Statements** | 344 / 353 | **97.45%** | 85% |
-| **Branches** | 175 / 189 | **92.59%** | 80% |
+| **Branches** | 174 / 188 | **92.55%** | 80% |
 | **Functions** | 88 / 89 | **98.87%** | 90% |
 | **Lines** | 338 / 346 | **97.68%** | 85% |
 

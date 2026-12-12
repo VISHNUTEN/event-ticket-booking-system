@@ -190,7 +190,7 @@ npm run build
 
 ### Recorded Verification Summary
 - **Backend Automated Suite:** **14 test files passed, 86 tests passed** (0 skipped)
-  - **Statements:** `97.45%` | **Branches:** `92.59%` | **Functions:** `98.87%` | **Lines:** `97.68%`
+  - **Statements:** `97.45%` | **Branches:** `92.55%` | **Functions:** `98.87%` | **Lines:** `97.68%`
 - **Frontend Automated Suite:** **5 test files passed, 15 tests passed** (0 skipped)
 - **Typechecks & Production Build:** Both `tsc --noEmit` checks and `npm run build` passed with 0 errors.
 - Full breakdown: [docs/TEST_REPORT.md](docs/TEST_REPORT.md)
@@ -277,8 +277,8 @@ Full request/response contracts: [docs/API_SPECIFICATION.md](docs/API_SPECIFICAT
 2. **Architecture & Database Design:** Helped compare permitted tech stacks, draft the layered Express + Prisma + React architecture (`docs/ARCHITECTURE.md`), and define the SQLite relational schema, indexes, and `CHECK` constraints (`docs/DATABASE_DESIGN.md`).
 3. **TDD Implementation Assistance:** Helped structure Red-Green-Refactor test suites (`Vitest`, `Supertest`, `React Testing Library`) ahead of implementation across database constraints, authentication, event management, bookings, and UI components.
 4. **Backend & Frontend Development Assistance:** Accelerated boilerplate creation for Zod schemas, Prisma queries, Express middleware, React pages, and Tailwind CSS layouts while keeping business rules strictly in the service layer.
-5. **Debugging & Refactoring:** Helped diagnose real issues surfaced during verification—such as Express 5's read-only `req.query` behavior, SQLite parallel test isolation (`fileParallelism: false`) and `SQLITE_BUSY` retry handling, empty search query string coercion, Bruno `vars:secret` comma syntax, and extracting shared validation/error helpers (`positiveIntIdParamsSchema`, `getErrorMessage`).
-6. **Test Generation & Edge-Case Analysis:** Assisted in auditing branch coverage (`92.59%`) and adding edge-case tests for concurrent bookings/cancellations, transaction rollback, free events, exact remaining-seat booking, date-only search boundaries, and expired JWT handling.
+5. **Debugging & Refactoring:** Helped diagnose real issues surfaced during verification—such as Express 5's read-only `req.query` behavior, SQLite parallel test isolation (`fileParallelism: false`) and `SQLITE_BUSY` retry handling, empty search query string coercion, Bruno `vars:secret` comma syntax, `getJwtSecret` live env resolution, and extracting shared validation/error helpers (`positiveIntIdParamsSchema`, `getErrorMessage`).
+6. **Test Generation & Edge-Case Analysis:** Assisted in auditing branch coverage (`92.55%`) and adding edge-case tests for concurrent bookings/cancellations, transaction rollback, free events, exact remaining-seat booking, date-only search boundaries, and expired JWT handling.
 7. **Documentation Assistance:** Helped draft and cross-check technical documentation, API specifications, Bruno collection docs, and this README.
 
 ### Verification, Ownership & Reflection

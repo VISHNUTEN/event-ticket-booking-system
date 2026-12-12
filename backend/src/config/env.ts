@@ -17,7 +17,7 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): EnvConfig {
 export const env = loadEnv();
 
 export function getJwtSecret(override?: string): string {
-  const secret = (override ?? process.env.JWT_SECRET ?? env.JWT_SECRET)?.trim();
+  const secret = (override ?? process.env.JWT_SECRET)?.trim();
   if (!secret) {
     throw new Error('Missing required JWT_SECRET environment variable');
   }

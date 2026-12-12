@@ -10,9 +10,10 @@ Per the assessment requirements, raw session logs are preserved **exactly as sav
 
 | File | Scope Covered | Source Session |
 |---|---|---|
-| `session-01-main-antigravity.jsonl` | Requirements analysis, architecture/DB/API design, Phases 1–10 planning, TDD backend, frontend SPA, integration, and documentation | Main Antigravity session (`cf7437a8`) |
+| `session-01-main-antigravity.jsonl` | Requirements analysis, architecture/DB/API design, Phases 1–11 planning, TDD backend, frontend SPA, integration, documentation, and final audit | Main Antigravity session (`cf7437a8`) |
 | `session-02-browser-e2e.jsonl` | Phase 9 live browser end-to-end Customer & Admin walkthrough | Antigravity browser subagent (`09d49273`) |
 | `session-03-browser-screenshots.jsonl` | Phase 10 live application screenshot capture across all 10 screens | Antigravity browser subagent (`30e11161`) |
+| `session-04-browser-phase11-audit.jsonl` | Phase 11 live browser end-to-end verification across Customer & Admin workflows | Antigravity browser subagent (`242be79e`) |
 
 ---
 
@@ -27,4 +28,4 @@ In accordance with the assessment rule (*"You may redact credentials, personal i
 
 ## Note on Ongoing / Final Session Turns
 
-- `session-01-main-antigravity.jsonl` was exported during Phase 10 before the final Phase 10 completion message and Phase 11 verification. Before final submission in Phase 11, refresh `session-01-main-antigravity.jsonl` from the active Antigravity `transcript.jsonl` (and include any separate external AI sessions, if used).
+- `session-01-main-antigravity.jsonl` was refreshed during the Phase 11 final audit prior to the closing handoff message. Before creating your final submission commit/bundle, you may optionally re-copy the final `.system_generated/logs/transcript.jsonl` if you want the closing Phase 11 summary turn included as well (and include any separate external AI chat sessions, if used).
