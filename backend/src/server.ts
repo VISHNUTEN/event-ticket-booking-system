@@ -1,3 +1,8 @@
-// Entry point placeholder for Phase 1 TypeScript toolchain verification.
-// Express server and routes will be implemented starting in Phase 3.
-export {};
+import { createApp } from './app';
+import { env } from './config/env';
+
+const app = createApp();
+
+app.listen(env.PORT, () => {
+  console.log(`Server listening on http://localhost:${env.PORT}`);
+});
