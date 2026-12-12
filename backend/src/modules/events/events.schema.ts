@@ -61,33 +61,52 @@ export const addSeatsSchema = z.object({
     .min(1, 'seats must be at least 1')
 });
 
+function emptyToUndefined(value: unknown): unknown {
+  if (typeof value === 'string' && value.trim() === '') {
+    return undefined;
+  }
+  return value;
+}
+
 export const searchEventsQuerySchema = z
   .object({
-    name: z.string().trim().min(1).optional(),
-    venue: z.string().trim().min(1).optional(),
-    category: z.string().trim().min(1).optional(),
-    startDate: z
-      .string()
-      .trim()
-      .refine((val) => !Number.isNaN(Date.parse(val)), 'Invalid startDate')
-      .transform((val) => parseSearchDate(val, 'start'))
-      .optional(),
-    endDate: z
-      .string()
-      .trim()
-      .refine((val) => !Number.isNaN(Date.parse(val)), 'Invalid endDate')
-      .transform((val) => parseSearchDate(val, 'end'))
-      .optional(),
-    minPrice: z.coerce
-      .number({ invalid_type_error: 'minPrice must be a number' })
-      .finite()
-      .min(0, 'minPrice must be >= 0')
-      .optional(),
-    maxPrice: z.coerce
-      .number({ invalid_type_error: 'maxPrice must be a number' })
-      .finite()
-      .min(0, 'maxPrice must be >= 0')
-      .optional()
+    name: z.preprocess(emptyToUndefined, z.string().trim().min(1).optional()),
+    venue: z.preprocess(emptyToUndefined, z.string().trim().min(1).optional()),
+    category: z.preprocess(emptyToUndefined, z.string().trim().min(1).optional()),
+    startDate: z.preprocess(
+      emptyToUndefined,
+      z
+        .string()
+        .trim()
+        .refine((val) => !Number.isNaN(Date.parse(val)), 'Invalid startDate')
+        .transform((val) => parseSearchDate(val, 'start'))
+        .optional()
+    ),
+    endDate: z.preprocess(
+      emptyToUndefined,
+      z
+        .string()
+        .trim()
+        .refine((val) => !Number.isNaN(Date.parse(val)), 'Invalid endDate')
+        .transform((val) => parseSearchDate(val, 'end'))
+        .optional()
+    ),
+    minPrice: z.preprocess(
+      emptyToUndefined,
+      z.coerce
+        .number({ invalid_type_error: 'minPrice must be a number' })
+        .finite()
+        .min(0, 'minPrice must be >= 0')
+        .optional()
+    ),
+    maxPrice: z.preprocess(
+      emptyToUndefined,
+      z.coerce
+        .number({ invalid_type_error: 'maxPrice must be a number' })
+        .finite()
+        .min(0, 'maxPrice must be >= 0')
+        .optional()
+    )
   })
   .superRefine((data, ctx) => {
     if (

@@ -12,7 +12,13 @@ export default defineConfig({
       reporter: ['text', 'json-summary', 'html'],
       reportsDirectory: 'tests/reports/coverage',
       include: ['src/**/*.ts'],
-      exclude: ['src/server.ts']
+      exclude: ['src/server.ts', 'src/**/*.d.ts'],
+      thresholds: {
+        statements: 85,
+        branches: 80,
+        functions: 90,
+        lines: 85
+      }
     }
   }
 });

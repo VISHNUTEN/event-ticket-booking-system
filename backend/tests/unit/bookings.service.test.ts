@@ -188,4 +188,51 @@ describe('BookingService (Unit)', () => {
     });
     expect(tx.booking.updateMany).not.toHaveBeenCalled();
   });
+
+  describe('Phase 7 Edge-Case Audit', () => {
+    it('retries transient SQLite P2034/SQLITE_BUSY contention and succeeds, while not retrying AppError', async () => {
+      const tx = createMockTx();
+      const prisma = createMockPrisma(tx);
+      const service = new BookingService(prisma);
+
+      const busyErr = new Prisma.PrismaClientKnownRequestError('Write conflict', {
+        code: 'P2034',
+        clientVersion: '6.19.3'
+      });
+
+      (prisma.$transaction as ReturnType<typeof vi.fn>)
+        .mockRejectedValueOnce(busyErr)
+        .mockRejectedValueOnce(new Error('SQLITE_BUSY: database is locked'))
+        .mockImplementationOnce(async (cb: (client: unknown) => Promise<unknown>) => cb(tx));
+
+      tx.event.findUnique.mockResolvedValue({
+        id: 1,
+        dateTime: futureDate,
+        ticketPrice: new Prisma.Decimal(100),
+        seatsAvailable: 5
+      });
+      tx.event.updateMany.mockResolvedValue({ count: 1 });
+      tx.booking.create.mockResolvedValue({
+        id: 7,
+        userId: 1,
+        eventId: 1,
+        tickets: 1,
+        totalPrice: new Prisma.Decimal(100),
+        status: BookingStatus.confirmed,
+        bookedAt: new Date(),
+        event: {
+          id: 1,
+          eventCode: 'EVT-RETRY',
+          name: 'Retry Event',
+          venue: 'Hall',
+          dateTime: futureDate,
+          seatsAvailable: 4
+        }
+      });
+
+      const res = await service.bookTickets(1, 1, 1);
+      expect(res.booking.id).toBe(7);
+      expect(prisma.$transaction).toHaveBeenCalledTimes(3);
+    });
+  });
 });

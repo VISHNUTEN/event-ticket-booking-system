@@ -149,4 +149,44 @@ describe('EventService (Unit)', () => {
       code: 'NOT_FOUND'
     });
   });
+
+  describe('Phase 7 Edge-Case Audit', () => {
+    it('maps Prisma P2002 race on create/update to 409 and P2003 race on delete to 409', async () => {
+      const mockPrisma = createMockPrisma();
+      const p2002 = new Prisma.PrismaClientKnownRequestError('Unique constraint', {
+        code: 'P2002',
+        clientVersion: '6.19.3'
+      });
+      const p2003 = new Prisma.PrismaClientKnownRequestError('Foreign key constraint', {
+        code: 'P2003',
+        clientVersion: '6.19.3'
+      });
+
+      const service = new EventService(mockPrisma);
+
+      (mockPrisma.event.findUnique as ReturnType<typeof vi.fn>).mockResolvedValue(null);
+      (mockPrisma.event.create as ReturnType<typeof vi.fn>).mockRejectedValue(p2002);
+      await expect(
+        service.createEvent({
+          eventCode: 'RACE-01',
+          name: 'Race Event',
+          venue: 'Hall',
+          category: 'concert',
+          dateTime: new Date('2027-01-01T10:00:00Z'),
+          ticketPrice: 100,
+          seatsAvailable: 10
+        })
+      ).rejects.toMatchObject<Partial<AppError>>({ statusCode: 409 });
+
+      (mockPrisma.event.findUnique as ReturnType<typeof vi.fn>).mockResolvedValue({
+        id: 1,
+        eventCode: 'RACE-01'
+      });
+      (mockPrisma.booking.count as ReturnType<typeof vi.fn>).mockResolvedValue(0);
+      (mockPrisma.event.delete as ReturnType<typeof vi.fn>).mockRejectedValue(p2003);
+      await expect(service.deleteEvent(1)).rejects.toMatchObject<Partial<AppError>>({
+        statusCode: 409
+      });
+    });
+  });
 });

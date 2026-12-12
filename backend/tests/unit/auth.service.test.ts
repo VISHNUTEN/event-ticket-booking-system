@@ -94,4 +94,26 @@ describe('AuthService (Unit)', () => {
       service.login({ email: 'customer@example.com', password: 'wrong-input' })
     ).rejects.toMatchObject<Partial<AppError>>({ statusCode: 401 });
   });
+
+  describe('Phase 7 Edge-Case Audit', () => {
+    it('maps Prisma P2002 unique constraint race during register to 409 CONFLICT', async () => {
+      const mockPrisma = createMockPrisma();
+      (mockPrisma.user.findUnique as ReturnType<typeof vi.fn>).mockResolvedValue(null);
+      (mockPrisma.user.create as ReturnType<typeof vi.fn>).mockRejectedValue(
+        new (await import('@prisma/client')).Prisma.PrismaClientKnownRequestError(
+          'Unique constraint failed',
+          { code: 'P2002', clientVersion: '6.19.3' }
+        )
+      );
+
+      const service = new AuthService(mockPrisma, () => jwtSecret, '24h');
+      await expect(
+        service.register({
+          name: 'Race User',
+          email: 'race@example.com',
+          password: 'test-password-input'
+        })
+      ).rejects.toMatchObject<Partial<AppError>>({ statusCode: 409, code: 'CONFLICT' });
+    });
+  });
 });
