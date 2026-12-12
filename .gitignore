@@ -1,0 +1,36 @@
+# Dependencies
+node_modules/
+
+# Environment & Secrets
+.env
+.env.*
+!.env.example
+bruno/.env
+bruno/environments/*.secret.bru
+
+# Build Outputs & Caches
+dist/
+build/
+coverage/
+*.tsbuildinfo
+.vite/
+
+# Local & Test Databases
+*.db
+*.db-journal
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+
+# Logs & OS Artifacts
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+
+# Generated Git Bundles
+*.bundle
+
+# Local Assessment Reference PDF (excluded from submission repo)
+Event Ticket Booking System Incubyte Assessment.pdf

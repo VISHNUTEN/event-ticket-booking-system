@@ -1,0 +1,10 @@
+{
+  "version": "1",
+  "name": "Event Ticket Booking System",
+  "type": "collection",
+  "ignore": [
+    "node_modules",
+    ".git",
+    ".env"
+  ]
+}
