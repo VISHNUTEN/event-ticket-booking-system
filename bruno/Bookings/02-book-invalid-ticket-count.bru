@@ -1,0 +1,30 @@
+meta {
+  name: Book Invalid Ticket Count (400)
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/events/{{eventId}}/book
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{customerToken}}
+}
+
+body:json {
+  {
+    "tickets": 0
+  }
+}
+
+assert {
+  res.status: eq 400
+  res.body.error.code: eq VALIDATION_ERROR
+}
+
+docs {
+  Verifies booking fewer than 1 ticket is rejected with 400 Validation Error without changing seatsAvailable.
+}

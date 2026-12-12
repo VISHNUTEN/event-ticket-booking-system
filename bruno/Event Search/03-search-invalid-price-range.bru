@@ -1,0 +1,29 @@
+meta {
+  name: Search Events Invalid Price Range (400)
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/events/search?minPrice=3000&maxPrice=500
+  body: none
+  auth: bearer
+}
+
+params:query {
+  minPrice: 3000
+  maxPrice: 500
+}
+
+auth:bearer {
+  token: {{customerToken}}
+}
+
+assert {
+  res.status: eq 400
+  res.body.error.code: eq VALIDATION_ERROR
+}
+
+docs {
+  Verifies minPrice > maxPrice returns 400 Validation Error.
+}

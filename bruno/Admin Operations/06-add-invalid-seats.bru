@@ -1,0 +1,30 @@
+meta {
+  name: Add Invalid Seats (400)
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{baseUrl}}/events/{{eventId}}/add-seats
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{adminToken}}
+}
+
+body:json {
+  {
+    "seats": 0
+  }
+}
+
+assert {
+  res.status: eq 400
+  res.body.error.code: eq VALIDATION_ERROR
+}
+
+docs {
+  Verifies non-positive seat additions return 400 Validation Error.
+}

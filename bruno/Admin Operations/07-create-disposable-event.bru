@@ -1,0 +1,46 @@
+meta {
+  name: Create Disposable Event for Delete (Admin)
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{baseUrl}}/events
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{adminToken}}
+}
+
+body:json {
+  {
+    "eventCode": "{{disposableCode}}",
+    "name": "Temporary Event To Delete",
+    "venue": "Test Venue",
+    "category": "theatre",
+    "dateTime": "2027-04-01T18:00:00.000Z",
+    "ticketPrice": 400,
+    "seatsAvailable": 30
+  }
+}
+
+script:pre-request {
+  bru.setVar("disposableCode", `DEL-${Date.now()}`);
+}
+
+script:post-response {
+  if (res.status === 201 && res.body && res.body.event) {
+    bru.setVar("disposableEventId", String(res.body.event.id));
+  }
+}
+
+assert {
+  res.status: eq 201
+  res.body.event.id: isDefined
+}
+
+docs {
+  Creates a temporary event with no bookings so the next request can verify DELETE /api/events/:id cleanly.
+}

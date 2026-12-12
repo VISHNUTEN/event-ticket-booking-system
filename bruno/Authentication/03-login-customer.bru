@@ -1,0 +1,45 @@
+meta {
+  name: Login Customer (Success)
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/auth/login
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "email": "{{registeredEmail}}",
+    "password": "{{customerPassword}}"
+  }
+}
+
+script:post-response {
+  if (res.status === 200 && res.body && res.body.token) {
+    bru.setVar("customerToken", res.body.token);
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.user.role: eq CUSTOMER
+  res.body.token: isDefined
+}
+
+docs {
+  Logs in the customer registered in step 1 and stores `customerToken` in runtime variables.
+
+  Expected Response (200 OK):
+  {
+    "user": {
+      "id": 1,
+      "name": "Bruno Customer",
+      "email": "bruno.customer.<timestamp>@example.com",
+      "role": "CUSTOMER"
+    },
+    "token": "<jwt_token>"
+  }
+}

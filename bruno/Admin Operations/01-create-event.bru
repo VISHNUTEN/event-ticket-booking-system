@@ -1,0 +1,61 @@
+meta {
+  name: Create Event (Admin Success)
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/events
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{adminToken}}
+}
+
+body:json {
+  {
+    "eventCode": "{{createdEventCode}}",
+    "name": "Bruno Live Concert",
+    "venue": "Bengaluru Palace Grounds",
+    "category": "concert",
+    "dateTime": "2027-02-15T19:00:00.000Z",
+    "ticketPrice": 1200,
+    "seatsAvailable": 50
+  }
+}
+
+script:pre-request {
+  bru.setVar("createdEventCode", `BRUNO-${Date.now()}`);
+}
+
+script:post-response {
+  if (res.status === 201 && res.body && res.body.event) {
+    bru.setVar("eventId", String(res.body.event.id));
+  }
+}
+
+assert {
+  res.status: eq 201
+  res.body.event.id: isDefined
+  res.body.event.seatsAvailable: eq 50
+}
+
+docs {
+  Admin creates an upcoming event and captures `eventId` and `createdEventCode` for downstream requests.
+
+  Expected Response (201 Created):
+  {
+    "event": {
+      "id": 1,
+      "eventCode": "BRUNO-<timestamp>",
+      "name": "Bruno Live Concert",
+      "venue": "Bengaluru Palace Grounds",
+      "category": "concert",
+      "dateTime": "2027-02-15T19:00:00.000Z",
+      "ticketPrice": 1200,
+      "seatsAvailable": 50
+    }
+  }
+}

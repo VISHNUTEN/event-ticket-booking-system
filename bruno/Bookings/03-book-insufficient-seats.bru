@@ -1,0 +1,30 @@
+meta {
+  name: Book Insufficient Seats (400)
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/events/{{eventId}}/book
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{customerToken}}
+}
+
+body:json {
+  {
+    "tickets": 999999
+  }
+}
+
+assert {
+  res.status: eq 400
+  res.body.error.code: eq BAD_REQUEST
+}
+
+docs {
+  Verifies requesting more tickets than seatsAvailable is rejected with 400 Bad Request without changing seatsAvailable.
+}

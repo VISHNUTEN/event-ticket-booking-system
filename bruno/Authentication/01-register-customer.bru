@@ -1,0 +1,52 @@
+meta {
+  name: Register Customer (Success)
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/auth/register
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "name": "Bruno Customer",
+    "email": "{{registeredEmail}}",
+    "password": "{{customerPassword}}"
+  }
+}
+
+script:pre-request {
+  const uniqueEmail = `bruno.customer.${Date.now()}@example.com`;
+  bru.setVar("registeredEmail", uniqueEmail);
+}
+
+script:post-response {
+  if (res.status === 201 && res.body && res.body.token) {
+    bru.setVar("customerToken", res.body.token);
+  }
+}
+
+assert {
+  res.status: eq 201
+  res.body.user.role: eq CUSTOMER
+  res.body.token: isDefined
+}
+
+docs {
+  Registers a new CUSTOMER account using a generated unique email and captures `customerToken` in runtime memory.
+
+  Expected Response (201 Created):
+  {
+    "user": {
+      "id": 1,
+      "name": "Bruno Customer",
+      "email": "bruno.customer.<timestamp>@example.com",
+      "role": "CUSTOMER",
+      "createdAt": "2026-12-12T10:00:00.000Z"
+    },
+    "token": "<jwt_token>"
+  }
+}

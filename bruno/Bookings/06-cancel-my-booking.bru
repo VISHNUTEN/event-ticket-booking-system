@@ -1,0 +1,32 @@
+meta {
+  name: Cancel My Booking (Success)
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{baseUrl}}/bookings/{{bookingId}}/cancel
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{customerToken}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.booking.status: eq cancelled
+}
+
+docs {
+  Customer cancels their own confirmed booking before event start and restores seats to `{{eventId}}`.
+
+  Expected Response (200 OK):
+  {
+    "booking": {
+      "id": 1,
+      "status": "cancelled"
+    }
+  }
+}

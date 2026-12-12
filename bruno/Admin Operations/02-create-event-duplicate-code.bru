@@ -1,0 +1,36 @@
+meta {
+  name: Create Event Duplicate Code (409)
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/events
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{adminToken}}
+}
+
+body:json {
+  {
+    "eventCode": "{{createdEventCode}}",
+    "name": "Duplicate Code Attempt",
+    "venue": "City Hall",
+    "category": "conference",
+    "dateTime": "2027-03-01T10:00:00.000Z",
+    "ticketPrice": 500,
+    "seatsAvailable": 20
+  }
+}
+
+assert {
+  res.status: eq 409
+  res.body.error.code: eq CONFLICT
+}
+
+docs {
+  Verifies duplicate event codes are rejected with 409 Conflict.
+}

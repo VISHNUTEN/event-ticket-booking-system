@@ -1,0 +1,36 @@
+meta {
+  name: Create Event as Customer (403)
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/events
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{customerToken}}
+}
+
+body:json {
+  {
+    "eventCode": "UNAUTH-01",
+    "name": "Unauthorized Event",
+    "venue": "Nowhere",
+    "category": "concert",
+    "dateTime": "2027-03-10T18:00:00.000Z",
+    "ticketPrice": 500,
+    "seatsAvailable": 10
+  }
+}
+
+assert {
+  res.status: eq 403
+  res.body.error.code: eq FORBIDDEN
+}
+
+docs {
+  Verifies a CUSTOMER JWT cannot access Admin-only event creation (403 Forbidden).
+}

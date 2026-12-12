@@ -1,0 +1,40 @@
+meta {
+  name: Update Event (Admin Success)
+  type: http
+  seq: 4
+}
+
+put {
+  url: {{baseUrl}}/events/{{eventId}}
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{adminToken}}
+}
+
+body:json {
+  {
+    "name": "Bruno Live Concert (Updated)",
+    "ticketPrice": 1500
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.event.ticketPrice: eq 1500
+}
+
+docs {
+  Admin updates event name and ticketPrice on `{{eventId}}`.
+
+  Expected Response (200 OK):
+  {
+    "event": {
+      "id": 1,
+      "name": "Bruno Live Concert (Updated)",
+      "ticketPrice": 1500
+    }
+  }
+}

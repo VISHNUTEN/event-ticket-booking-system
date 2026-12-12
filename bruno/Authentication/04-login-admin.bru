@@ -1,0 +1,45 @@
+meta {
+  name: Login Admin (Success)
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/auth/login
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "email": "{{adminEmail}}",
+    "password": "{{adminPassword}}"
+  }
+}
+
+script:post-response {
+  if (res.status === 200 && res.body && res.body.token) {
+    bru.setVar("adminToken", res.body.token);
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.user.role: eq ADMIN
+  res.body.token: isDefined
+}
+
+docs {
+  Logs in the seeded Admin user (configured via local env / Bruno secret vars) and captures `adminToken` in runtime memory.
+
+  Expected Response (200 OK):
+  {
+    "user": {
+      "id": 2,
+      "name": "System Admin",
+      "email": "admin@example.com",
+      "role": "ADMIN"
+    },
+    "token": "<jwt_token>"
+  }
+}

@@ -1,0 +1,30 @@
+meta {
+  name: Add Seats to Event (Admin Success)
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/events/{{eventId}}/add-seats
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{adminToken}}
+}
+
+body:json {
+  {
+    "seats": 25
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.event.seatsAvailable: eq 75
+}
+
+docs {
+  Admin adds 25 seats to `{{eventId}}` (50 -> 75).
+}

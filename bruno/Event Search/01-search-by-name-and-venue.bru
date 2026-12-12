@@ -1,0 +1,29 @@
+meta {
+  name: Search Events by Name & Venue (Success)
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/events/search?name=Bruno&venue=Bengaluru
+  body: none
+  auth: bearer
+}
+
+params:query {
+  name: Bruno
+  venue: Bengaluru
+}
+
+auth:bearer {
+  token: {{customerToken}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.events: isArray
+}
+
+docs {
+  Searches upcoming events by partial case-insensitive name and venue matches.
+}

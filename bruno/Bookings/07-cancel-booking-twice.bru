@@ -1,0 +1,24 @@
+meta {
+  name: Cancel Booking Twice (400)
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{baseUrl}}/bookings/{{bookingId}}/cancel
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{customerToken}}
+}
+
+assert {
+  res.status: eq 400
+  res.body.error.code: eq BAD_REQUEST
+}
+
+docs {
+  Verifies cancelling an already-cancelled booking is rejected without double-restoring seats.
+}

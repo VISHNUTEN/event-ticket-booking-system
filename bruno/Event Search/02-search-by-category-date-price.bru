@@ -1,0 +1,32 @@
+meta {
+  name: Search Events by Category, Date & Price Range (Success)
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/events/search?category=concert&startDate=2027-01-01&endDate=2027-12-31&minPrice=500&maxPrice=3000
+  body: none
+  auth: bearer
+}
+
+params:query {
+  category: concert
+  startDate: 2027-01-01
+  endDate: 2027-12-31
+  minPrice: 500
+  maxPrice: 3000
+}
+
+auth:bearer {
+  token: {{customerToken}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.events: isArray
+}
+
+docs {
+  Filters upcoming events by category, date range, and price range.
+}

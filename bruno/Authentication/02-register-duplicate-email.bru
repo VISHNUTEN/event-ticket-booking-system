@@ -1,0 +1,36 @@
+meta {
+  name: Register Duplicate Email (409)
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/auth/register
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "name": "Duplicate Customer",
+    "email": "{{registeredEmail}}",
+    "password": "{{customerPassword}}"
+  }
+}
+
+assert {
+  res.status: eq 409
+  res.body.error.code: eq CONFLICT
+}
+
+docs {
+  Verifies duplicate email registration is rejected with 409 Conflict.
+
+  Expected Response (409 Conflict):
+  {
+    "error": {
+      "code": "CONFLICT",
+      "message": "Email is already registered"
+    }
+  }
+}

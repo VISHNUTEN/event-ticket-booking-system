@@ -1,0 +1,24 @@
+meta {
+  name: Cancel Booking as Another User (403)
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/bookings/{{bookingId}}/cancel
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{adminToken}}
+}
+
+assert {
+  res.status: eq 403
+  res.body.error.code: eq FORBIDDEN
+}
+
+docs {
+  Verifies another user (even an Admin who did not place the booking) cannot cancel `{{bookingId}}` (403 Forbidden).
+}

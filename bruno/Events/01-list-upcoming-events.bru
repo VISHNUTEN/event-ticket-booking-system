@@ -1,0 +1,40 @@
+meta {
+  name: List Upcoming Events (Success)
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/events
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{customerToken}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.events: isArray
+}
+
+docs {
+  Lists all upcoming events for an authenticated user.
+
+  Expected Response (200 OK):
+  {
+    "events": [
+      {
+        "id": 1,
+        "eventCode": "BRUNO-...",
+        "name": "Bruno Live Concert (Updated)",
+        "venue": "Bengaluru Palace Grounds",
+        "category": "concert",
+        "dateTime": "2027-02-15T19:00:00.000Z",
+        "ticketPrice": 1500,
+        "seatsAvailable": 75
+      }
+    ]
+  }
+}

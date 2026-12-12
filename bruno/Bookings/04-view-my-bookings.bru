@@ -1,0 +1,24 @@
+meta {
+  name: View My Bookings (Success)
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/bookings/me
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{customerToken}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.bookings: isArray
+}
+
+docs {
+  Retrieves only the logged-in customer's bookings with nested event details.
+}

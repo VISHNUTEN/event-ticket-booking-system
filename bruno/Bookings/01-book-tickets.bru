@@ -1,0 +1,48 @@
+meta {
+  name: Book Tickets (Success)
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/events/{{eventId}}/book
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{customerToken}}
+}
+
+body:json {
+  {
+    "tickets": 2
+  }
+}
+
+script:post-response {
+  if (res.status === 201 && res.body && res.body.booking) {
+    bru.setVar("bookingId", String(res.body.booking.id));
+  }
+}
+
+assert {
+  res.status: eq 201
+  res.body.booking.tickets: eq 2
+  res.body.booking.status: eq confirmed
+  res.body.booking.totalPrice: eq 3000
+}
+
+docs {
+  Customer books 2 tickets for `{{eventId}}` and captures `bookingId` in runtime memory.
+
+  Expected Response (201 Created):
+  {
+    "booking": {
+      "id": 1,
+      "tickets": 2,
+      "totalPrice": 3000,
+      "status": "confirmed"
+    }
+  }
+}
