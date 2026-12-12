@@ -7,4 +7,62 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-// Database models (User, Event, Booking) will be added in Phase 2.
+enum Role {
+  CUSTOMER
+  ADMIN
+}
+
+enum BookingStatus {
+  confirmed
+  cancelled
+}
+
+model User {
+  id           Int       @id @default(autoincrement())
+  name         String
+  email        String    @unique
+  passwordHash String    @map("password_hash")
+  role         Role      @default(CUSTOMER)
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+  bookings     Booking[]
+
+  @@map("users")
+}
+
+model Event {
+  id             Int       @id @default(autoincrement())
+  eventCode      String    @unique @map("event_code")
+  name           String
+  venue          String
+  category       String
+  dateTime       DateTime  @map("date_time")
+  ticketPrice    Decimal   @map("ticket_price")
+  seatsAvailable Int       @map("seats_available")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+  bookings       Booking[]
+
+  @@index([dateTime], map: "IDX_events_date_time")
+  @@index([category], map: "IDX_events_category")
+  @@index([ticketPrice], map: "IDX_events_ticket_price")
+  @@map("events")
+}
+
+model Booking {
+  id          Int           @id @default(autoincrement())
+  userId      Int           @map("user_id")
+  eventId     Int           @map("event_id")
+  tickets     Int
+  totalPrice  Decimal       @map("total_price")
+  status      BookingStatus @default(confirmed)
+  bookedAt    DateTime      @default(now()) @map("booked_at")
+  cancelledAt DateTime?     @map("cancelled_at")
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Restrict)
+  event Event @relation(fields: [eventId], references: [id], onDelete: Restrict)
+
+  @@index([userId, bookedAt], map: "IDX_bookings_user_id_booked_at")
+  @@index([eventId], map: "IDX_bookings_event_id")
+  @@map("bookings")
+}
