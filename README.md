@@ -40,7 +40,7 @@ Event organizers need a reliable platform to publish events, manage ticket inven
 |---|---|
 | **Backend API** | Node.js (v24 LTS), TypeScript, Express 5, Zod, `helmet`, `cors` |
 | **Authentication** | JSON Web Tokens (`jsonwebtoken`), `bcryptjs` |
-| **Database & ORM** | Prisma ORM (`v6.19.3`), persistent file-based SQLite (`dev.db`, `test.db`) |
+| **Database & ORM** | Prisma ORM (`v6.19.3`), SQLite (`dev.db`, `test.db` local dev/tests) + PostgreSQL (`prisma/postgresql/` production) |
 | **Frontend SPA** | React 19, TypeScript, Vite, Tailwind CSS, React Router, HTML5, CSS3 |
 | **Automated Testing** | Vitest, Supertest, React Testing Library, `@vitest/coverage-v8` |
 | **Manual API Client** | Bruno (`bruno/` collection — manual complement, never a replacement for TDD tests) |
@@ -87,7 +87,7 @@ event-ticket-booking-system/
 ├── README.md
 ├── package.json                     # Root convenience scripts (build, dev, test, test:coverage)
 ├── backend/
-│   ├── prisma/                      # schema.prisma, SQLite migrations/, and seed.ts
+│   ├── prisma/                      # SQLite schema.prisma + migrations/, postgresql/ schema + migrations/, seed.ts
 │   ├── src/
 │   │   ├── app.ts / server.ts       # Express app factory separated from TCP listen
 │   │   ├── config/                  # Zod env config & Prisma client
@@ -111,7 +111,9 @@ event-ticket-booking-system/
 
 ---
 
-## Local Installation & Setup
+## Local Development (SQLite)
+
+Local development and automated unit/integration tests use file-based SQLite so no local PostgreSQL installation is required.
 
 ### Prerequisites
 - **Node.js** (v20+ LTS or v24 LTS recommended) and **npm**
@@ -121,7 +123,7 @@ event-ticket-booking-system/
 npm run install:all
 ```
 
-### 2. Configure Environment Variables
+### 2. Configure Local Environment Variables
 Create local `.env` files from the provided templates (`.env` files are gitignored — never commit secrets):
 
 ```bash
@@ -129,15 +131,16 @@ cp backend/.env.example backend/.env
 cp frontend/.env.example frontend/.env
 ```
 
-Update `backend/.env` with your local values:
+Update `backend/.env` with your local SQLite settings:
 ```env
+NODE_ENV="development"
 PORT=4000
 DATABASE_URL="file:./dev.db"
 JWT_SECRET="replace-with-a-strong-random-local-secret"
 JWT_EXPIRES_IN="24h"
 CORS_ORIGIN="http://localhost:5173"
 
-# Local seed credentials (required only when running prisma:seed)
+# Local seed credentials (required only when running db:seed:sqlite)
 SEED_ADMIN_EMAIL="admin@example.com"
 SEED_ADMIN_PASSWORD="<choose-local-admin-password>"
 SEED_CUSTOMER_EMAIL="customer@example.com"
@@ -149,25 +152,121 @@ Verify `frontend/.env`:
 VITE_API_BASE_URL="http://localhost:4000/api"
 ```
 
-### 3. Apply Database Migrations & Seed Sample Data
+### 3. Generate SQLite Client, Apply Migrations & Seed Sample Data
 ```bash
-npm --prefix backend run prisma:migrate
-npm --prefix backend run prisma:seed
+npm --prefix backend run db:generate:sqlite
+npm --prefix backend run db:migrate:sqlite
+npm --prefix backend run db:seed:sqlite
 ```
-`seed.ts` runs idempotently (`upsert`), creating one `ADMIN` account, one `CUSTOMER` account (using hashed passwords from `backend/.env`), and 4 sample upcoming events.
+`seed.ts` runs idempotently (`upsert`), creating one `ADMIN` account, one `CUSTOMER` account (using hashed passwords from `backend/.env` without overwriting existing passwords on repeat runs), and 4 sample upcoming events.
 
 ### 4. Start Backend and Frontend Together
 Open two terminals from the repository root:
 
 ```bash
-# Terminal 1 — Backend API (http://localhost:4000)
+# Terminal 1 — Generates SQLite Prisma client and starts Backend API (http://localhost:4000)
 npm run dev:backend
 
-# Terminal 2 — Frontend SPA (http://localhost:5173)
+# Terminal 2 — Starts Frontend SPA (http://localhost:5173)
 npm run dev:frontend
 ```
 
 Then visit `http://localhost:5173` in your browser.
+
+---
+
+## Production Deployment (Vercel + Render + PostgreSQL)
+
+Production uses `backend/prisma/postgresql/schema.prisma` with its separate PostgreSQL migration history (`backend/prisma/postgresql/migrations/`), keeping SQLite development and tests isolated from production.
+
+### 1. Create a Neon or Supabase PostgreSQL Database
+- Provision a free PostgreSQL database in **Neon** or **Supabase**.
+- **Connection URL note (Prisma 6.19.3):** `prisma migrate deploy` requires advisory locks that are unsupported in PgBouncer transaction-pooling mode (such as Supabase port `6543`). Use the **direct PostgreSQL URL** (Neon direct host without `-pooler`, or Supabase Direct / Session pooler URI on port `5432`) with `?sslmode=require` as `DATABASE_URL`.
+
+### 2. Deploy Backend on Render (Free Web Service)
+Create a new **Web Service** in Render pointing to this repository:
+- **Root Directory:** `backend`
+- **Build Command:**
+  ```bash
+  npm ci --include=dev && npm run db:generate:postgres && npm run build
+  ```
+  *(`--include=dev` installs `prisma`, `typescript`, and `tsx` even when `NODE_ENV=production`; `build` generates the PostgreSQL Prisma client and compiles `dist/` without touching SQLite.)*
+- **Start Command:**
+  ```bash
+  npm run db:migrate:postgres && npm run start
+  ```
+- **Health Check Path:** `/api/health`
+
+Configure these **Render Environment Variables** (never commit secrets):
+
+| Variable | Description |
+|---|---|
+| `NODE_ENV` | `production` |
+| `PORT` | Supplied automatically by Render (respected by `backend/src/server.ts`) |
+| `DATABASE_URL` | Hosted Neon/Supabase PostgreSQL direct/session connection string |
+| `JWT_SECRET` | Strong random secret (e.g., `openssl rand -hex 32`) |
+| `JWT_EXPIRES_IN` | `24h` |
+| `CORS_ORIGIN` | Exact deployed Vercel origin (e.g., `https://your-app.vercel.app`, no trailing `/`; comma-separated supported) |
+| `SEED_ADMIN_EMAIL` | Production admin email *(set when seeding)* |
+| `SEED_ADMIN_PASSWORD` | Strong production admin password *(set when seeding)* |
+| `SEED_CUSTOMER_EMAIL` | Optional demo customer email *(set when seeding)* |
+| `SEED_CUSTOMER_PASSWORD` | Strong demo customer password *(set when seeding)* |
+
+### 3. Seed the Production PostgreSQL Database (Optional / First Boot)
+After the first Render deploy applies migrations, open **Render Shell** (in `backend/`) and run:
+```bash
+npm run db:seed:postgres
+```
+`seed.ts` uses the PostgreSQL-generated `@prisma/client` and reads `SEED_*` from Render's environment variables. You may clear the seed passwords afterward once accounts exist.
+
+### 4. Deploy Frontend on Vercel
+Import the repository into **Vercel**:
+- **Framework Preset:** `Vite`
+- **Root Directory:** `frontend`
+- **Build Command:** `npm run build`
+- **Output Directory:** `dist`
+- **SPA Routing:** Configured via `frontend/vercel.json` so direct loads/refreshes on `/`, `/login`, `/register`, `/bookings`, and `/admin` rewrite to `/index.html`.
+- **Environment Variable:**
+  - `VITE_API_BASE_URL` = `https://<your-render-service>.onrender.com/api`
+
+### 5. Configure CORS & Verify Production
+1. After Vercel deploys, copy its exact `https://...vercel.app` URL into Render's `CORS_ORIGIN` environment variable and redeploy Render.
+2. Verify `https://<your-render-service>.onrender.com/api/health` returns `{"status":"ok"}`.
+3. Open your Vercel app URL, verify `/login` and `/bookings` survive browser refresh, register/login, search events (case-insensitive on PostgreSQL), book tickets, and cancel a booking.
+
+---
+
+## PostgreSQL Integration Testing
+
+Existing `npm test` runs exclusively against SQLite (`backend/prisma/test.db`) and does not require PostgreSQL. To run the separate PostgreSQL integration suite (`npm --prefix backend run test:postgres`), `backend/tests/setup.postgres.ts` enforces strict safety guards before running migrations, instantiating `PrismaClient`, or clearing tables:
+
+- **`TEST_DATABASE_URL` is mandatory:** There is **no fallback** to `DATABASE_URL`; tests reject missing or malformed URLs without printing connection strings or secrets.
+- **Local PostgreSQL test hosts by default:** Only `localhost`, `127.0.0.1`, and `::1` are permitted by default.
+- **Explicit opt-in for remote test databases:** Remote PostgreSQL URLs are rejected unless `ALLOW_REMOTE_TEST_DATABASE_URL=true` is set explicitly.
+- **Test database naming rule for remote URLs:** Even with `ALLOW_REMOTE_TEST_DATABASE_URL=true`, the remote database name must end in `_test` or `_testing` (e.g., `event_booking_test`).
+- **Production URL isolation:** `TEST_DATABASE_URL` must never match `DATABASE_URL` or its normalized host/database combination (including pooled `-pooler.` vs direct host variants).
+- **Blocked in production mode:** PostgreSQL integration tests refuse to run whenever `NODE_ENV=production` (regardless of case or surrounding whitespace).
+
+```bash
+# Example 1: Local Docker PostgreSQL test instance (using placeholder credentials)
+docker run --name etbs-pg-test \
+  -e POSTGRES_USER="<pg_test_user>" \
+  -e POSTGRES_PASSWORD="<pg_test_password>" \
+  -e POSTGRES_DB="event_booking_test" \
+  -p 5433:5432 -d postgres:16
+
+# Generate PostgreSQL client and run PostgreSQL integration tests against local TEST_DATABASE_URL
+cd backend
+TEST_DATABASE_URL="postgresql://<pg_test_user>:<pg_test_password>@localhost:5433/event_booking_test" npm run test:postgres
+
+# Example 2: Opt-in remote dedicated test branch database (must end in _test or _testing)
+ALLOW_REMOTE_TEST_DATABASE_URL=true \
+TEST_DATABASE_URL="postgresql://<pg_test_user>:<pg_test_password>@<remote-pg-host>:5432/event_booking_test?sslmode=require" \
+npm run test:postgres
+
+# Restore local SQLite Prisma client afterward when switching back to SQLite development
+npm run db:generate:sqlite
+```
 
 ---
 
@@ -189,10 +288,11 @@ npm run build
 ```
 
 ### Recorded Verification Summary
-- **Backend Automated Suite:** **14 test files passed, 86 tests passed** (0 skipped)
-  - **Statements:** `97.45%` | **Branches:** `92.55%` | **Functions:** `98.87%` | **Lines:** `97.68%`
-- **Frontend Automated Suite:** **5 test files passed, 15 tests passed** (0 skipped)
-- **Typechecks & Production Build:** Both `tsc --noEmit` checks and `npm run build` passed with 0 errors.
+- **Backend Automated Suite (SQLite + Safety Unit Tests):** **15 test files passed, 95 tests passed** (0 skipped; includes 8 PostgreSQL integration-test safety unit tests)
+  - **Recorded Coverage (earlier 14-file, 87-test SQLite run):** **Statements:** `96.96%` | **Branches:** `91.32%` | **Functions:** `98.91%` | **Lines:** `97.18%`
+- **Live PostgreSQL Integration Suite:** Not yet executed against a live PostgreSQL database.
+- **Frontend Automated Suite:** **5 test files passed, 16 tests passed** (0 skipped)
+- **Typechecks & Production Build:** Both `tsc --noEmit` checks (SQLite & PostgreSQL generated clients) and `npm run build` passed with 0 errors.
 - Full breakdown: [docs/TEST_REPORT.md](docs/TEST_REPORT.md)
 
 ---
@@ -262,7 +362,7 @@ Full request/response contracts: [docs/API_SPECIFICATION.md](docs/API_SPECIFICAT
 
 - **Token Storage Trade-off:** The React SPA stores the JWT in `localStorage` (`frontend/src/utils/authStorage.ts`) for straightforward cross-port Bearer requests; production deployments requiring stronger XSS isolation could move tokens to `HttpOnly` `Secure` cookies.
 - **No Refresh Token Flow:** Access tokens expire after `JWT_EXPIRES_IN` (default `24h`), at which point the SPA clears the session and prompts the user to sign in again.
-- **Single-Node SQLite:** File-based SQLite (`dev.db`) is ideal for local evaluation with zero external setup, and uses bounded retry on `SQLITE_BUSY`; high-throughput multi-instance deployments should switch Prisma's provider to PostgreSQL.
+- **Dual-Database Architecture:** Local development and the core automated suite use file-based SQLite (`backend/prisma/schema.prisma`), while production deployments target PostgreSQL (`backend/prisma/postgresql/schema.prisma`) with separate migration histories. Note that `npm --prefix backend run build` generates the PostgreSQL Prisma client for production compilation, so local dev (`npm run dev:backend`) and SQLite tests (`npm test`) automatically regenerate the SQLite client first.
 - **Event Deletion Policy:** Events with existing booking records (confirmed or cancelled) cannot be deleted (`409 Conflict`) in order to preserve historical booking integrity.
 
 ---

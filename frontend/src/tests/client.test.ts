@@ -1,5 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ApiClientError, apiRequest, getErrorMessage, setUnauthorizedListener } from '../api/client';
+import {
+  ApiClientError,
+  apiRequest,
+  getErrorMessage,
+  resolveApiBaseUrl,
+  setUnauthorizedListener
+} from '../api/client';
 import { saveAuthSession } from '../utils/authStorage';
 
 describe('API Client & HTTP Error Handling', () => {
@@ -88,5 +94,16 @@ describe('API Client & HTTP Error Handling', () => {
 
     expect(getErrorMessage(new ApiClientError(403, 'FORBIDDEN', 'Denied'), 'Fallback')).toBe('Denied');
     expect(getErrorMessage(new Error('raw'), 'Fallback')).toBe('Fallback');
+  });
+
+  it('resolves VITE_API_BASE_URL safely and prevents silent localhost fallback in non-local hosts', () => {
+    expect(resolveApiBaseUrl('https://api.example.com/api/', 'app.vercel.app')).toBe(
+      'https://api.example.com/api'
+    );
+    expect(resolveApiBaseUrl(undefined, 'localhost')).toBe('http://localhost:4000/api');
+    expect(resolveApiBaseUrl(undefined, '127.0.0.1')).toBe('http://localhost:4000/api');
+    expect(() => resolveApiBaseUrl('', 'app.vercel.app')).toThrow(
+      /Missing VITE_API_BASE_URL/i
+    );
   });
 });

@@ -10,7 +10,7 @@ let migrated = false;
 export function ensureTestDatabaseMigrated(): void {
   if (migrated) return;
 
-  execSync('npx prisma migrate deploy', {
+  execSync('npx prisma migrate deploy --schema=prisma/schema.prisma', {
     cwd: backendRoot,
     env: {
       ...process.env,

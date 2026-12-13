@@ -27,6 +27,19 @@ export interface CreateAppOptions {
   configureRoutes?: (app: Express) => void;
 }
 
+function parseCorsOrigin(rawOrigin: string): string | string[] {
+  const origins = rawOrigin
+    .split(',')
+    .map((origin) => origin.trim().replace(/\/+$/, ''))
+    .filter(Boolean);
+
+  if (origins.length <= 1) {
+    return origins[0] ?? 'http://localhost:5173';
+  }
+
+  return origins;
+}
+
 /**
  * Builds and configures the Express application without binding a network port.
  */
@@ -39,7 +52,7 @@ export function createApp(options: CreateAppOptions = {}): Express {
   app.use(helmet());
   app.use(
     cors({
-      origin: options.corsOrigin ?? env.CORS_ORIGIN
+      origin: parseCorsOrigin(options.corsOrigin ?? env.CORS_ORIGIN)
     })
   );
   app.use(express.json());

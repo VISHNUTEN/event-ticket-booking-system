@@ -1,9 +1,28 @@
 import type { ApiErrorDetail, ApiErrorPayload } from '../types';
 import { readAuthSession } from '../utils/authStorage';
 
-export const API_BASE_URL = (
-  import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:4000/api'
-).replace(/\/+$/, '');
+const DEFAULT_DEV_API_BASE_URL = 'http://localhost:4000/api';
+
+export function resolveApiBaseUrl(
+  rawUrl: string | undefined = import.meta.env.VITE_API_BASE_URL,
+  hostname: string | undefined =
+    typeof window !== 'undefined' ? window.location.hostname : undefined
+): string {
+  const configured = rawUrl?.trim();
+  if (configured) {
+    return configured.replace(/\/+$/, '');
+  }
+
+  if (hostname && hostname !== 'localhost' && hostname !== '127.0.0.1') {
+    throw new Error(
+      'Missing VITE_API_BASE_URL environment variable for non-localhost deployment'
+    );
+  }
+
+  return DEFAULT_DEV_API_BASE_URL;
+}
+
+export const API_BASE_URL = resolveApiBaseUrl();
 
 export class ApiClientError extends Error {
   public readonly status: number;

@@ -22,6 +22,15 @@ export interface EventDto {
 export class EventService {
   constructor(private readonly prisma: PrismaClient) {}
 
+  private buildContainsFilter(value: string): Prisma.StringFilter<'Event'> {
+    const filter: Record<string, unknown> = { contains: value };
+    // Prisma PostgreSQL client exports QueryMode and requires mode: 'insensitive' for parity with SQLite LIKE
+    if ('QueryMode' in Prisma) {
+      filter.mode = 'insensitive';
+    }
+    return filter as Prisma.StringFilter<'Event'>;
+  }
+
   async createEvent(input: CreateEventInput): Promise<{ event: EventDto }> {
     const eventCode = input.eventCode.trim().toUpperCase();
 
@@ -71,13 +80,13 @@ export class EventService {
     const conditions: Prisma.EventWhereInput[] = [{ dateTime: { gt: now } }];
 
     if (filters.name) {
-      conditions.push({ name: { contains: filters.name } });
+      conditions.push({ name: this.buildContainsFilter(filters.name) });
     }
     if (filters.venue) {
-      conditions.push({ venue: { contains: filters.venue } });
+      conditions.push({ venue: this.buildContainsFilter(filters.venue) });
     }
     if (filters.category) {
-      conditions.push({ category: { contains: filters.category } });
+      conditions.push({ category: this.buildContainsFilter(filters.category) });
     }
     if (filters.startDate) {
       conditions.push({ dateTime: { gte: filters.startDate } });

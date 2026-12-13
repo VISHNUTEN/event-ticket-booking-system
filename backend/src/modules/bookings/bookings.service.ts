@@ -26,13 +26,18 @@ export interface BookingDto {
 
 const MAX_TX_RETRIES = 6;
 
-function isRetryableSqliteContention(error: unknown): boolean {
+function isRetryableTransactionError(error: unknown): boolean {
   if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2034') {
     return true;
   }
   if (error instanceof Error) {
     const msg = error.message.toLowerCase();
-    return msg.includes('sqlite_busy') || msg.includes('database is locked');
+    return (
+      msg.includes('sqlite_busy') ||
+      msg.includes('database is locked') ||
+      msg.includes('could not serialize access') ||
+      msg.includes('deadlock detected')
+    );
   }
   return false;
 }
@@ -47,7 +52,7 @@ async function withTransactionRetry<T>(fn: () => Promise<T>): Promise<T> {
     try {
       return await fn();
     } catch (error) {
-      if (!isRetryableSqliteContention(error) || attempt >= MAX_TX_RETRIES) {
+      if (!isRetryableTransactionError(error) || attempt >= MAX_TX_RETRIES) {
         throw error;
       }
       attempt += 1;

@@ -2,6 +2,7 @@ import 'dotenv/config';
 import { z } from 'zod';
 
 const envSchema = z.object({
+  NODE_ENV: z.string().trim().min(1).default('development'),
   PORT: z.coerce.number().int().positive().default(4000),
   CORS_ORIGIN: z.string().trim().min(1).default('http://localhost:5173'),
   JWT_SECRET: z.string().trim().min(1).optional(),

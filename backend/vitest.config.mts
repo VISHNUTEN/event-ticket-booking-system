@@ -7,6 +7,7 @@ export default defineConfig({
     passWithNoTests: false,
     fileParallelism: false,
     include: ['tests/**/*.test.ts'],
+    exclude: ['tests/postgres/**'],
     coverage: {
       provider: 'v8',
       reporter: ['text', 'json-summary', 'html'],

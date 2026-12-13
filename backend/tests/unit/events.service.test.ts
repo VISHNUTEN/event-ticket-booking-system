@@ -188,5 +188,28 @@ describe('EventService (Unit)', () => {
         statusCode: 409
       });
     });
+
+    it('builds contains filters cleanly for active Prisma provider', async () => {
+      const mockPrisma = createMockPrisma();
+      (mockPrisma.event.findMany as ReturnType<typeof vi.fn>).mockResolvedValue([]);
+
+      const service = new EventService(mockPrisma);
+      await service.searchEvents({
+        name: 'jazz',
+        venue: 'hall',
+        category: 'concert'
+      });
+
+      const callArg = (mockPrisma.event.findMany as ReturnType<typeof vi.fn>).mock.calls[0][0];
+      const expectedMode = 'QueryMode' in Prisma ? { mode: 'insensitive' } : {};
+
+      expect(callArg.where.AND).toEqual(
+        expect.arrayContaining([
+          { name: { contains: 'jazz', ...expectedMode } },
+          { venue: { contains: 'hall', ...expectedMode } },
+          { category: { contains: 'concert', ...expectedMode } }
+        ])
+      );
+    });
   });
 });
